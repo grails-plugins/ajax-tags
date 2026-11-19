@@ -61,7 +61,7 @@ Requires JDK 21.
 
 | Branch | Built against |
 |---|---|
-| `8.0.x` | Grails 8.0.0-M4 |
+| `8.0.x` | Grails 8.0.0 |
 | `3.0.x` | Grails 7.0.0-SNAPSHOT |
 | `2.0.x` | Grails 6.2.1 |
 | `1.0.x` | Grails 4.0.11 |

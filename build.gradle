@@ -2,7 +2,7 @@ import org.asciidoctor.gradle.jvm.AsciidoctorTask
 
 buildscript {
     repositories {
-        maven { url 'https://repo.grails.org/grails/core' }
+        maven { url = 'https://repo.grails.org/grails/core' }
         mavenCentral()
     }
     dependencies {
@@ -21,11 +21,11 @@ apply plugin: 'org.apache.grails.gradle.grails-plugin'
 apply plugin: 'org.apache.grails.gradle.grails-gsp'
 apply plugin: 'org.apache.grails.gradle.grails-publish'
 
-version project.projectVersion
-group 'org.grails.plugins'
+version = project.projectVersion
+group = 'org.grails.plugins'
 
 repositories {
-    maven { url 'https://repo.grails.org/grails/core' }
+    maven { url = 'https://repo.grails.org/grails/core' }
     mavenCentral()
 }
 

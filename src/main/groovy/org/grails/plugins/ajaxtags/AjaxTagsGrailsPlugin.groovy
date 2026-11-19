@@ -18,7 +18,7 @@ package org.grails.plugins.ajaxtags
 import grails.plugins.Plugin
 
 class AjaxTagsGrailsPlugin extends Plugin {
-    def grailsVersion = "8.0.0-M4 > *"
+    def grailsVersion = "8.0.0 > *"
     def title = "AJAX Tags"
     def author = "Jeff Brown"
     def authorEmail = "jeff@jeffandbetsy.net"
