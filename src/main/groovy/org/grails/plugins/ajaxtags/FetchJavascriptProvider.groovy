@@ -97,10 +97,11 @@ class FetchJavascriptProvider implements JavascriptProvider {
                 "else errorThrown=_r.statusText"
         out << '}catch(_e){errorThrown=_e}'
 
-        // Only a response that stayed text is written into the page. One parsed as
-        // JSON or XML is data, not markup, and jQuery's html() didn't insert it either.
+        // Only a response that was not parsed is written into the page: one parsed
+        // as JSON or XML is data, not markup. Compare with the text rather than test
+        // for a string, as a JSON string parses to one; it never equals its own text.
         String onSuccess = (attrs.onLoaded ? "${attrs.onLoaded};" : '') +
-                (successId ? "typeof data=='string'&&_u(${js(successId)},data);" : '') +
+                (successId ? "data===_t&&_u(${js(successId)},_t);" : '') +
                 (attrs.onSuccess ? "${attrs.onSuccess};" : '')
         String onFailure = (failureId ? "_u(${js(failureId)},XMLHttpRequest.responseText);" : '') +
                 (attrs.onFailure ? "${attrs.onFailure};" : '')
