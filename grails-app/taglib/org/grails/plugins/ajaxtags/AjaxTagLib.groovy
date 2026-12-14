@@ -51,9 +51,9 @@ class AjaxTagLib {
         // prepare form settings
         provider.prepareAjaxForm(attrs)
 
-        def params = [onsubmit: remoteFunction(attrs) + 'return false',
-                      method  : (attrs.method ? attrs.method : 'post'),
-                      action  : (attrs.action ? attrs.action : url instanceof CharSequence ? url.toString() : createLink(url))]
+        String onsubmit = remoteFunction(attrs).toString() + 'return false'
+        def params = [method: (attrs.method ? attrs.method : 'post'),
+                      action: (attrs.action ? attrs.action : url instanceof CharSequence ? url.toString() : createLink(url))]
         attrs.remove('url')
         params.putAll(attrs)
         if (params.name && !params.id) {
@@ -64,7 +64,7 @@ class AjaxTagLib {
         // See http://jira.codehaus.org/browse/GRAILS-2839
         params.remove 'name'
 
-        writeTag('form', params, body)
+        writeTag('form', [onsubmit: onsubmit], params, body)
     }
 
     /**
@@ -129,8 +129,8 @@ class AjaxTagLib {
 
         out << '" onclick="'
         // create remote function
-        out << remoteFunction(attrs)
-        out << 'return false;"'
+        out << escapeHandler(remoteFunction(attrs).toString() + 'return false;')
+        out << '"'
 
         // These options should not be included as attributes of the anchor element.
         attrs.remove('method')
@@ -181,19 +181,20 @@ class AjaxTagLib {
 
         out << "<input type=\"text\" name=\"${encoder.encode(attrs.remove('name'))}\" value=\"${encoder.encode(value)}\" onkeyup=\""
 
-        if (attrs.params) {
-            if (attrs.params instanceof Map) {
-                attrs.params[paramName] = new JavascriptValue('this.value')
-            } else {
-                attrs.params += "+'${paramName}='+this.value"
-            }
+        if (attrs.params instanceof Map) {
+            attrs.params[paramName] = new JavascriptValue('this.value')
         } else {
-            attrs.params = "'${paramName}='+this.value"
+            // A String params attribute is a JavaScript expression for an encoded query.
+            String pair = "'${URLEncoder.encode(paramName.toString(), 'UTF-8')}='+encodeURIComponent(this.value)"
+            attrs.params = attrs.params ? "${attrs.params}+${pair}" : pair
         }
-        out << remoteFunction(attrs)
+        out << escapeHandler(remoteFunction(attrs).toString())
         attrs.remove('params')
         out << "\""
+        // These options should not be included as attributes of the input element.
         attrs.remove('url')
+        attrs.remove('action')
+        attrs.remove('controller')
         attrs.each { k, v ->
             out << ' ' << encoder.encode(k) << "=\"" << encoder.encode(v) << "\""
         }
@@ -215,18 +216,20 @@ class AjaxTagLib {
         // prepare form settings
         attrs.forSubmitTag = ".form"
         provider.prepareAjaxForm(attrs)
-        def params = [onclick: remoteFunction(attrs) + 'return false',
-                      type   : 'button',
+        String onclick = remoteFunction(attrs).toString() + 'return false'
+        def params = [type   : 'button',
                       name   : attrs.remove('name'),
                       value  : attrs.remove('value'),
                       id     : attrs.remove('id'),
                       'class': attrs.remove('class')]
 
-        writeTag('input', params, body)
+        writeTag('input', [onclick: onclick], params, null)
     }
 
     /**
-     * Writes an element and its body, skipping attributes with falsy values.
+     * Writes an element and its body, or a void element when body is null. Handlers
+     * are generated JavaScript, escaped for a double-quoted attribute. Attributes
+     * with falsy values are skipped; the rest are HTML-encoded.
      *
      * This does what the g:withTag helper does, but inline. withTag is both a method on
      * ApplicationTagLib and a tag in the 'g' namespace, so calling it from another taglib
@@ -235,21 +238,31 @@ class AjaxTagLib {
      * get depends on call order, so neither 'withTag(..)' nor 'out << withTag(..)' is
      * correct in both cases.
      */
-    private void writeTag(String name, Map attrs, Closure body) {
+    private void writeTag(String name, Map<String, String> handlers, Map attrs, Closure body) {
+        Encoder encoder = getHtmlEncoder()
         out << "<$name"
+        handlers.each { k, v ->
+            out << " $k=\"" << escapeHandler(v) << '"'
+        }
         attrs.each { k, v ->
             if (!v) return
-            if (v instanceof Closure) {
-                out << " $k=\""
-                v()
-                out << '"'
-            } else {
-                out << " $k=\"$v\""
-            }
+            out << ' ' << encoder.encode(k) << '="' << encoder.encode(v) << '"'
+        }
+        if (body == null) {
+            out << ' />'
+            return
         }
         out << '>'
         out << body()
         out << "</$name>"
+    }
+
+    /**
+     * Escapes generated JavaScript for a double-quoted attribute. Only '&' and '"'
+     * need it there, and leaving the rest alone keeps the handler readable.
+     */
+    private static String escapeHandler(String js) {
+        js.replace('&', '&amp;').replace('"', '&quot;')
     }
 
     private Encoder getHtmlEncoder() {

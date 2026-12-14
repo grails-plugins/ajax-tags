@@ -55,7 +55,64 @@ action="/dirt-grails/ruleDetails/saveDynamicParameters" id="myForm"><input type=
         then:
         result == '''\
 <form onsubmit="<remote>return false" method="GET" \
-action="/person/showOld?var1=one&var2=two" id="myForm"><input type="text" name="foo" value="" id="foo" /></form>'''
+action="/person/showOld?var1=one&amp;var2=two" id="myForm"><input type="text" name="foo" value="" id="foo" /></form>'''
+    }
+
+    void 'formRemote HTML-encodes its attributes'() {
+        when:
+        def result = applyTemplate('<g:formRemote name="f" url="/save" title="${t}"></g:formRemote>', [t: '"><script>x</script>'])
+
+        then:
+        result.contains('title="&quot;&gt;&lt;script&gt;x&lt;/script&gt;"')
+        !result.contains('<script>')
+    }
+
+    void 'submitToRemote HTML-encodes its attributes and renders a void input'() {
+        when:
+        def result = applyTemplate('<g:submitToRemote url="/save" value="Go" class="${t}"/>', [t: '"><script>x</script>'])
+
+        then:
+        result == '<input onclick="<remote>return false" type="button" value="Go" class="&quot;&gt;&lt;script&gt;x&lt;/script&gt;" />'
+    }
+
+    void 'remoteLink escapes the generated handler for its attribute'() {
+        given:
+        tagLib.provider = new JQueryJavascriptProvider()
+
+        when:
+        def result = applyTemplate("<g:remoteLink action='show' onSuccess='alert(\"a\" && b)'>x</g:remoteLink>")
+
+        then:
+        result.contains('success:function(data,textStatus){alert(&quot;a&quot; &amp;&amp; b);}')
+    }
+
+    void 'remoteField URL-encodes the value it sends'() {
+        given:
+        tagLib.provider = new JQueryJavascriptProvider()
+
+        expect:
+        applyTemplate('<g:remoteField action="search" name="q"/>') ==
+                '<input type="text" name="q" value="" onkeyup="jQuery.ajax({type:\'POST\',' +
+                'data:\'value=\'+encodeURIComponent(this.value), url:\'/test/search\',' +
+                'success:function(data,textStatus){},error:function(XMLHttpRequest,textStatus,errorThrown){}});" />'
+    }
+
+    void 'remoteField appends the value to String params and encodes paramName'() {
+        given:
+        tagLib.provider = new JQueryJavascriptProvider()
+
+        expect:
+        applyTemplate('<g:remoteField action="search" name="q" paramName="a b" params="\'x=1&\'"/>')
+                .contains("data:'x=1&amp;'+'a+b='+encodeURIComponent(this.value),")
+    }
+
+    void 'remoteField sends the field value when params is a Map'() {
+        given:
+        tagLib.provider = new JQueryJavascriptProvider()
+
+        expect:
+        applyTemplate('<g:remoteField action="search" name="q" params="[x: 1]"/>')
+                .contains("data:{'x': '1','value': this.value},")
     }
 
     @Issue('GRAILS-4672')

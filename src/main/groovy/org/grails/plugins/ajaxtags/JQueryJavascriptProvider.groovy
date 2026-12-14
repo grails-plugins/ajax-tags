@@ -68,9 +68,8 @@ class JQueryJavascriptProvider implements JavascriptProvider {
                     out << attrs.remove('params').collect { k, v ->
                         "\'" +
                                 "${k}".encodeAsJavaScript() +
-                                "\': \'" +
-                                "${v}".encodeAsJavaScript() +
-                                "\'"
+                                "\': " +
+                                (v instanceof JavascriptValue ? v.value : "\'" + "${v}".encodeAsJavaScript() + "\'")
                     }.join(",")
                 }
 
