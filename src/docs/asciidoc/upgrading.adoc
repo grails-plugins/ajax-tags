@@ -1,0 +1,38 @@
+== Upgrading to 9.0
+
+=== The tags generate fetch() calls
+
+The tags now generate plain JavaScript that uses `fetch()`, where earlier versions
+generated `jQuery.ajax(...)`. Pages no longer need jQuery. The new code keeps the
+behaviour pages relied on: the same callbacks, run in the same order, with the same
+`data`, `textStatus`, `XMLHttpRequest` and `errorThrown` variables; the
+`X-Requested-With` header; HTTP error statuses running the failure callbacks; and
+scripts in an `update` response being run.
+
+What is different:
+
+* `asynchronous="false"` is ignored. `fetch()` has no synchronous mode.
+* The generated code does not use jQuery. Callback snippets that call jQuery still
+  need the page to load it.
+* A response with a JavaScript Content-Type is not run, as jQuery did when no
+  `dataType` was given. Return HTML containing a `<script>` element and `update`
+  an element instead.
+* Each call is longer than its jQuery equivalent: around 1 KB, as it carries its
+  own handling instead of relying on a library.
+
+To keep the jQuery code, set `grails.plugin.ajaxtags.provider` to `jquery`. See
+<<installation,Installation>>.
+
+=== Attributes are encoded
+
+`formRemote` and `submitToRemote` now HTML-encode their attributes, as `remoteLink`
+and `remoteField` already did. The generated `onclick`, `onsubmit` and `onkeyup`
+handlers are escaped for their attribute, so a callback can contain a double quote.
+A callback that worked around the old behaviour by writing `&quot;` will now send
+the text `&quot;` to the browser: write `"` instead.
+
+=== remoteField encodes its value
+
+`remoteField` now URL-encodes the value it sends, so a value containing `&`, `=`,
+`+` or `%` arrives as it was typed. With a Map `params` attribute it sends the
+field's value, where it used to send the text `'+this.value+'`.

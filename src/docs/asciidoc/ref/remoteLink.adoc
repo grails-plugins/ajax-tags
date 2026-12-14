@@ -87,7 +87,7 @@ As a method call in GSP:
 |JavaScript to run before and after the remote call.
 
 |`asynchronous`
-|Set to `"false"` for a synchronous call.
+|Set to `"false"` for a synchronous call. jQuery provider only: `fetch()` has no synchronous mode, so the default provider ignores it.
 
 |`method`
 |HTTP method for the call. Defaults to `POST`.

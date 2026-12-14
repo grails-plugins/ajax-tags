@@ -65,10 +65,10 @@ the event fires.
 for you.
 
 |`asynchronous`
-|Set to `"false"` for a synchronous call.
+|Set to `"false"` for a synchronous call. jQuery provider only: `fetch()` has no synchronous mode, so the default provider ignores it.
 
 |`dataType`
-|The jQuery `dataType` for the response.
+|The type of response expected: `json`, `xml`, `html`, `text` or `script`. Sets the `Accept` header and how `data` is parsed.
 
 |`method`
 |HTTP method for the call. Defaults to `POST`.

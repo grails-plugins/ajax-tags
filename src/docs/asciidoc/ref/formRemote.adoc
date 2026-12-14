@@ -93,7 +93,7 @@ to a GET against `/<context>/book/show`:
 
 |`asynchronous`
 |no
-|Set to `"false"` for a synchronous call.
+|Set to `"false"` for a synchronous call. jQuery provider only: `fetch()` has no synchronous mode, so the default provider ignores it.
 |===
 
 Callbacks are listed in <<usage,Usage>>. Any attribute not consumed by the tag or the

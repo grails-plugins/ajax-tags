@@ -7,22 +7,21 @@ GSP tags for simple Ajax tasks — `formRemote`, `remoteLink`, `remoteField`,
 `remoteFunction` and `submitToRemote`. These were part of Grails core before Grails 3
 and live here now.
 
-The tags emit jQuery by default, but they generate no JavaScript themselves: the
-markup is produced by a pluggable provider, so you can target any library by
-registering your own.
+The tags generate plain JavaScript that uses the browser's `fetch()`, so pages need
+no JavaScript library. The JavaScript comes from a pluggable provider: a jQuery
+provider is included for pages written against earlier versions, and you can
+register your own.
 
 ## Installation
 
 ```groovy
-repositories {
-    maven { url 'https://repo.grails.org/grails/core' }
-}
-
 dependencies {
-    implementation 'org.grails.plugins:ajax-tags:8.0.0-SNAPSHOT'
-    runtimeOnly 'org.webjars.npm:jquery'   // the plugin does not bundle jQuery
+    implementation 'org.grails.plugins:ajax-tags:9.0.0-M1'
 }
 ```
+
+Releases are on Maven Central. To keep the jQuery code earlier versions generated,
+set `grails.plugin.ajaxtags.provider: jquery` and load jQuery in the page.
 
 ## Usage
 
@@ -45,7 +44,8 @@ two outcomes separately. Callbacks (`onLoading`, `onLoaded`, `onSuccess`,
 `onFailure`, `onComplete`) each take a snippet of JavaScript.
 
 See the [reference guide](src/docs/asciidoc/index.adoc) for the full attribute list
-for every tag, and for how to register an alternate provider.
+for every tag, how to register your own provider, and what changed in
+[9.0](src/docs/asciidoc/upgrading.adoc).
 
 ## Building
 

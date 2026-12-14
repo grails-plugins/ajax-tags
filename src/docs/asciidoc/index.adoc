@@ -15,6 +15,9 @@ include::usage.adoc[]
 [#providers]
 include::providers.adoc[]
 
+[#upgrading]
+include::upgrading.adoc[]
+
 [#reference]
 == Tag Reference
 

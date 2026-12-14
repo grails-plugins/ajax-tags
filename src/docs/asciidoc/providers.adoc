@@ -1,7 +1,7 @@
-== Alternate Providers
+== Providers
 
 The tags do not generate JavaScript themselves. They delegate to a
-`JavascriptProvider`, which is what makes the plugin library-agnostic:
+`JavascriptProvider`:
 
 [source,groovy]
 ----
@@ -27,25 +27,44 @@ relevant form. When invoked from `submitToRemote`, `attrs.forSubmitTag` is set,
 indicating the surrounding form must be located from the button rather than from the
 element itself.
 
-=== The default provider
+The tags escape the generated JavaScript for the HTML attribute it is written to, so
+a provider writes plain JavaScript.
 
-`JQueryJavascriptProvider` is used unless another is registered. It emits a
-`jQuery.ajax({...})` call and serializes forms with `jQuery(this).serialize()`.
+=== The built-in providers
+
+`grails.plugin.ajaxtags.provider` selects one of these:
+
+[cols="1,1,3"]
+|===
+|Value |Class |Generates
+
+|`fetch` (default)
+|`FetchJavascriptProvider`
+|A self-contained `fetch()` call. The page needs no library.
+
+|`jquery`
+|`JQueryJavascriptProvider`
+|A `jQuery.ajax({...})` call, serializing forms with `jQuery(this).serialize()`.
+The page must load jQuery.
+|===
 
 === Registering your own
 
-The provider is injected with `@Autowired(required = false)`, so declaring a bean of
-type `JavascriptProvider` replaces the default. Register it in
+A bean of type `JavascriptProvider` replaces the built-in providers, and
+`grails.plugin.ajaxtags.provider` is then ignored. Register it in
 `grails-app/conf/spring/resources.groovy`:
 
 [source,groovy]
 ----
-import com.example.FetchJavascriptProvider
+import com.example.MyJavascriptProvider
 
 beans = {
-    javascriptProvider(FetchJavascriptProvider)
+    javascriptProvider(MyJavascriptProvider)
 }
 ----
 
 The bean name does not matter; injection is by type. Declaring more than one
 `JavascriptProvider` bean without marking one `@Primary` will fail to start.
+
+Extending a built-in provider is the simplest way to change one detail, such as
+calling a function the page defines instead of generating the whole call each time.

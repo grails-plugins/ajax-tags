@@ -1,7 +1,11 @@
 == Usage
 
 Every tag ultimately renders a call to the configured provider's remote function.
-With the default jQuery provider that is a `jQuery.ajax({...})` call.
+With the default provider that is a self-contained `fetch()` call, and with the
+jQuery provider a `jQuery.ajax({...})` call.
+
+Every request is sent with the `X-Requested-With: XMLHttpRequest` header, so
+`request.xhr` is true in the controller.
 
 Given this controller:
 
@@ -36,12 +40,16 @@ separately:
               update="[success: 'bookDetails', failure: 'errors']">Show book</g:remoteLink>
 ----
 
-On success the response body replaces the content of the `success` element. On
-failure the responseText replaces the content of the `failure` element.
+On success the response body replaces the content of the `success` element, unless
+it was parsed as JSON or XML: that is data, not markup, so it is left to the
+callbacks. On failure the responseText replaces the content of the `failure`
+element. A response
+with an HTTP error status, such as 404 or 500, counts as a failure. `<script>`
+elements in the response are run once it is in the page.
 
 === Callbacks
 
-The following callbacks are supported by the default jQuery provider. Each takes a
+The following callbacks are supported by both built-in providers. Each takes a
 snippet of JavaScript:
 
 [cols="1,3"]
@@ -64,17 +72,41 @@ snippet of JavaScript:
 |After the request finishes, on both success and failure.
 |===
 
+The snippets can use these variables, which have the names and values jQuery gave
+its callbacks:
+
+[cols="1,3"]
+|===
+|Variable |Value
+
+|`data`
+|In `onLoaded` and `onSuccess`: the response, parsed as JSON or XML when `dataType`
+or the response's Content-Type says so, otherwise its text.
+
+|`textStatus`
+|`success`, `error`, or `parsererror` when the response could not be parsed.
+
+|`XMLHttpRequest`
+|In `onFailure` and `onComplete`: the response's `status`, `statusText` and
+`responseText`, and `getResponseHeader(name)`.
+
+|`errorThrown`
+|In `onFailure`: the HTTP status text, or the error that stopped the request.
+|===
+
 NOTE: Grails 2 and earlier also documented `onUninitialized` and per-status
-callbacks such as `on404`. The default jQuery provider does not implement these —
-it strips them from the attributes without emitting anything, so they are silently
-ignored. Use `onFailure` and inspect the status yourself, or register a provider
-that supports them.
+callbacks such as `on404`. The built-in providers do not implement these. They
+strip them from the attributes without emitting anything, so they are silently
+ignored. Use `onFailure` and check `XMLHttpRequest.status` yourself, or register a
+provider that supports them.
 
 === Passing parameters
 
-`params` sends request parameters. A Map is emitted as a jQuery `data` object with
-its keys and values JavaScript-escaped; a String is passed through untouched, which
-is how you send a value read from the page at request time:
+`params` sends request parameters. A Map's keys and values are JavaScript-escaped
+and sent form-encoded. A String is a JavaScript expression for an already-encoded
+query, passed through untouched, which is how you send a value read from the page
+at request time. Parameters go in the query string for `GET` and `HEAD`, and in the
+request body for other methods:
 
 [source,html]
 ----
@@ -95,9 +127,13 @@ is how you send a value read from the page at request time:
 
 |`asynchronous`
 |Set to the String `"false"` to make a synchronous call. Defaults to asynchronous.
+jQuery provider only: `fetch()` has no synchronous mode, so the default provider
+ignores it.
 
 |`dataType`
-|The jQuery `dataType` for the response, for example `json`.
+|The type of response expected: `json`, `xml`, `html`, `text` or `script`. Sets the
+`Accept` header and how `data` is parsed. Without it, the response's Content-Type
+decides.
 
 |`before`
 |JavaScript to run before the remote call. A semicolon is appended for you.

@@ -4,20 +4,32 @@ Add the plugin to the `dependencies` block of your `build.gradle`:
 
 [source,groovy,subs="attributes"]
 ----
-repositories {
-    maven { url 'https://repo.grails.org/grails/core' }
-}
-
 dependencies {
     implementation 'org.grails.plugins:ajax-tags:{version}'
 }
 ----
 
-=== jQuery
+Releases are published to Maven Central. Snapshots are published to
+`https://repo.grails.org/grails/core`.
 
-The tags emit jQuery by default, so the consuming application must load jQuery
-itself — the plugin does not bundle it. The simplest route is the webjar, whose
-version the Grails BOM already manages:
+Nothing else is needed. The tags generate plain JavaScript that uses the browser's
+`fetch()`, so the page does not have to load a library.
+
+=== Using jQuery instead
+
+Pages written for the jQuery code that earlier versions generated can keep it.
+Select the jQuery provider in `application.yml`:
+
+[source,yaml]
+----
+grails:
+    plugin:
+        ajaxtags:
+            provider: jquery
+----
+
+The application must then load jQuery itself, as the plugin does not bundle it. The
+simplest route is the webjar, whose version the Grails BOM already manages:
 
 [source,groovy]
 ----
@@ -36,6 +48,3 @@ it directly:
 
 Any other means of loading jQuery works equally well. If you load it from a CDN,
 pin the version and add a Subresource Integrity hash.
-
-If you register an alternate provider that does not target jQuery, none of this
-applies — see <<providers,Alternate Providers>>.
