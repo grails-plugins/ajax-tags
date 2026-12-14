@@ -14,15 +14,13 @@ registering your own.
 ## Installation
 
 ```groovy
-repositories {
-    maven { url 'https://repo.grails.org/grails/core' }
-}
-
 dependencies {
-    implementation 'org.grails.plugins:ajax-tags:8.0.0-SNAPSHOT'
+    implementation 'org.grails.plugins:ajax-tags:8.0.0'
     runtimeOnly 'org.webjars.npm:jquery'   // the plugin does not bundle jQuery
 }
 ```
+
+Releases are on Maven Central.
 
 ## Usage
 

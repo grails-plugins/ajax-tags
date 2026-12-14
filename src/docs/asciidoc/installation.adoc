@@ -4,14 +4,13 @@ Add the plugin to the `dependencies` block of your `build.gradle`:
 
 [source,groovy,subs="attributes"]
 ----
-repositories {
-    maven { url 'https://repo.grails.org/grails/core' }
-}
-
 dependencies {
     implementation 'org.grails.plugins:ajax-tags:{version}'
 }
 ----
+
+Releases are published to Maven Central. Snapshots are published to
+`https://repo.grails.org/grails/core`.
 
 === jQuery
 
