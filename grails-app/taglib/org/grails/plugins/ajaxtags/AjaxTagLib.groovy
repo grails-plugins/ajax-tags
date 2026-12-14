@@ -18,6 +18,7 @@ package org.grails.plugins.ajaxtags
 import org.grails.encoder.CodecLookup
 import org.grails.encoder.Encoder
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 
 class AjaxTagLib {
 
@@ -26,8 +27,44 @@ class AjaxTagLib {
                               remoteField   : 'raw'
     ]
 
+    /** The built-in providers, by the name grails.plugin.ajaxtags.provider takes. */
+    static final Map<String, Class<? extends JavascriptProvider>> PROVIDERS = [
+            fetch : FetchJavascriptProvider,
+            jquery: JQueryJavascriptProvider
+    ].asImmutable()
+
+    /** Which built-in provider to use when the application declares none. */
+    @Value('${grails.plugin.ajaxtags.provider:fetch}')
+    String providerName = 'fetch'
+
+    private JavascriptProvider declaredProvider
+    private volatile JavascriptProvider builtInProvider
+
+    /** A JavascriptProvider bean declared by the application replaces the built-in ones. */
     @Autowired(required = false)
-    JavascriptProvider provider = new JQueryJavascriptProvider()
+    void setProvider(JavascriptProvider provider) {
+        declaredProvider = provider
+    }
+
+    void setProviderName(String providerName) {
+        this.providerName = providerName
+        builtInProvider = null
+    }
+
+    JavascriptProvider getProvider() {
+        if (declaredProvider != null) {
+            return declaredProvider
+        }
+        if (builtInProvider == null) {
+            def type = PROVIDERS[providerName?.trim()?.toLowerCase()]
+            if (!type) {
+                throw new IllegalStateException("Unknown grails.plugin.ajaxtags.provider [${providerName}]. " +
+                        "Use one of ${PROVIDERS.keySet()}, or declare a JavascriptProvider bean.")
+            }
+            builtInProvider = type.getDeclaredConstructor().newInstance()
+        }
+        builtInProvider
+    }
 
     @Autowired
     CodecLookup codecLookup
