@@ -3,11 +3,6 @@ import org.asciidoctor.gradle.jvm.AsciidoctorTask
 buildscript {
     repositories {
         maven { url = 'https://repo.grails.org/grails/core' }
-        maven {
-            url = 'https://repository.apache.org/content/groups/snapshots'
-            content { includeVersionByRegex('org[.]apache[.]grails.*', '.*', '.*-SNAPSHOT') }
-            mavenContent { snapshotsOnly() }
-        }
         mavenCentral()
     }
     dependencies {
@@ -31,11 +26,6 @@ group = 'org.grails.plugins'
 
 repositories {
     maven { url = 'https://repo.grails.org/grails/core' }
-    maven {
-        url = 'https://repository.apache.org/content/groups/snapshots'
-        content { includeVersionByRegex('org[.]apache[.]grails.*', '.*', '.*-SNAPSHOT') }
-        mavenContent { snapshotsOnly() }
-    }
     mavenCentral()
 }
 
