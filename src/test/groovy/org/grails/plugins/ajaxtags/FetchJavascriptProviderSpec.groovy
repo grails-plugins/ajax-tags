@@ -38,7 +38,7 @@ class FetchJavascriptProviderSpec extends Specification implements TagLibUnitTes
 
         then:
         result.startsWith('a();(async()=>{const _u=(i,h)=>')
-        result.endsWith("if(textStatus=='success'){b();_u('ok',_t);c();}" +
+        result.endsWith("if(textStatus=='success'){b();typeof data=='string'&&_u('ok',data);c();}" +
                 "else{_u('err',XMLHttpRequest.responseText);d();}e();})();")
     }
 

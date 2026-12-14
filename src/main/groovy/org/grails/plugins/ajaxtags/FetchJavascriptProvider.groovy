@@ -26,7 +26,7 @@ package org.grails.plugins.ajaxtags
  *   {@code request.xhr}, and an {@code Accept} header matching {@code dataType}</li>
  *   <li>a response with an HTTP error status runs the failure callbacks</li>
  *   <li>{@code <script>} elements in a response written to an {@code update}
- *   element are run</li>
+ *   element are run. A response parsed as JSON or XML is not written there.</li>
  *   <li>callback snippets can use {@code data}, {@code textStatus},
  *   {@code XMLHttpRequest} and {@code errorThrown}, as they could with jQuery</li>
  * </ul>
@@ -97,8 +97,10 @@ class FetchJavascriptProvider implements JavascriptProvider {
                 "else errorThrown=_r.statusText"
         out << '}catch(_e){errorThrown=_e}'
 
+        // Only a response that stayed text is written into the page. One parsed as
+        // JSON or XML is data, not markup, and jQuery's html() didn't insert it either.
         String onSuccess = (attrs.onLoaded ? "${attrs.onLoaded};" : '') +
-                (successId ? "_u(${js(successId)},_t);" : '') +
+                (successId ? "typeof data=='string'&&_u(${js(successId)},data);" : '') +
                 (attrs.onSuccess ? "${attrs.onSuccess};" : '')
         String onFailure = (failureId ? "_u(${js(failureId)},XMLHttpRequest.responseText);" : '') +
                 (attrs.onFailure ? "${attrs.onFailure};" : '')
