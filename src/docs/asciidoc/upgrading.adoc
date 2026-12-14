@@ -14,6 +14,10 @@ What is different:
 * `asynchronous="false"` is ignored. `fetch()` has no synchronous mode.
 * The generated code does not use jQuery. Callback snippets that call jQuery still
   need the page to load it.
+* Global jQuery hooks, such as `ajaxSend` or `$.ajaxSetup`, do not run. A page
+  that added its CSRF token in one no longer needs to: the calls carry Spring
+  Security's token themselves. See <<csrf-tokens,CSRF tokens>>. A hook that adds
+  anything else needs another place.
 * A response with a JavaScript Content-Type is not run, as jQuery did when no
   `dataType` was given. Return HTML containing a `<script>` element and `update`
   an element instead.

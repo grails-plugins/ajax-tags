@@ -31,10 +31,22 @@ package org.grails.plugins.ajaxtags
  *   {@code XMLHttpRequest} and {@code errorThrown}, as they could with jQuery</li>
  * </ul>
  *
+ * <p>A request other than GET or HEAD to the page's own origin carries the request's
+ * CSRF token, when Spring Security has put one in the request, in the header the
+ * token names. jQuery pages attached it in a global {@code ajaxSend} hook, which
+ * {@code fetch()} does not run.</p>
+ *
  * <p>{@code asynchronous="false"} is ignored: {@code fetch()} has no synchronous
  * mode.</p>
  */
 class FetchJavascriptProvider implements JavascriptProvider {
+
+    /**
+     * The request attributes Spring Security's CsrfFilter puts the token in: the
+     * CsrfToken class name, and the token's parameter name, {@code _csrf} by default.
+     * Read by name, so the plugin needs no Spring Security on its classpath.
+     */
+    private static final List<String> CSRF_TOKEN_ATTRIBUTES = ['org.springframework.security.web.csrf.CsrfToken', '_csrf']
 
     private static final Map<String, String> ACCEPT = [
             json  : 'application/json, text/javascript, */*; q=0.01',
@@ -70,7 +82,7 @@ class FetchJavascriptProvider implements JavascriptProvider {
             urlExpression += "+'${url.contains('?') ? '&' : '?'}'+String(${data})"
         }
 
-        String headers = "'X-Requested-With':'XMLHttpRequest'"
+        String headers = "'X-Requested-With':'XMLHttpRequest'" + csrfHeader(taglib, method, url)
         if (dataType && ACCEPT[dataType]) {
             headers += ",'Accept':'${ACCEPT[dataType]}'"
         }
@@ -129,6 +141,31 @@ class FetchJavascriptProvider implements JavascriptProvider {
         } else {
             attrs.params = "new URLSearchParams(new FormData(this))"
         }
+    }
+
+    /**
+     * The CSRF token header, preceded by a comma, or an empty String when the
+     * request does not need it, goes to another origin, or the request has no token.
+     */
+    private static String csrfHeader(taglib, String method, String url) {
+        if (method in ['GET', 'HEAD'] || !isSameOrigin(url)) {
+            return ''
+        }
+        def request = taglib.request
+        def token = CSRF_TOKEN_ATTRIBUTES.findResult { request.getAttribute(it) }
+        String name = token?.headerName
+        String value = token?.token
+        name && value ? ",${js(name)}:${js(value)}" : ''
+    }
+
+    /**
+     * Whether a URL resolves against the page's own origin: it names no scheme and
+     * is not protocol-relative. It is read as browsers read it, which drop tabs and
+     * newlines, trim spaces and control characters, and take a backslash for a slash.
+     */
+    static boolean isSameOrigin(String url) {
+        String u = url.replaceAll(/[\t\n\r]/, '').replaceAll(/^[\x00-\x20]+/, '')
+        !(u ==~ /(?s)[A-Za-z][A-Za-z0-9+.\-]*:.*/) && !(u ==~ /(?s)[\/\\]{2}.*/)
     }
 
     /**

@@ -96,11 +96,99 @@ class FetchJavascriptProviderSpec extends Specification implements TagLibUnitTes
                 .contains("body:String(new URLSearchParams(new FormData(this.closest('form'))))")
     }
 
+    void 'a POST carries the CSRF token Spring Security put in the request'() {
+        given:
+        request.setAttribute(attribute, new CsrfToken(headerName: 'X-CSRF-TOKEN', token: "it's"))
+
+        expect:
+        remoteFunction('action="save"').contains(
+                "headers:{'X-Requested-With':'XMLHttpRequest','X-CSRF-TOKEN':'it\\u0027s'}")
+
+        where:
+        attribute << ['org.springframework.security.web.csrf.CsrfToken', '_csrf']
+    }
+
+    void 'every tag that posts carries the CSRF token'() {
+        given:
+        request.setAttribute('_csrf', new CsrfToken(headerName: 'X-CSRF-TOKEN', token: 't'))
+
+        expect:
+        applyTemplate(tag).contains("'X-CSRF-TOKEN':'t'")
+
+        where:
+        tag << ['<g:formRemote name="f" url="[action: \'save\']"></g:formRemote>',
+                '<g:submitToRemote url="[action: \'save\']" value="Go"/>',
+                '<g:remoteLink action="delete" method="DELETE">x</g:remoteLink>',
+                '<g:remoteField action="search" name="q"/>']
+    }
+
+    void 'no CSRF token on a #method'() {
+        given:
+        request.setAttribute('_csrf', new CsrfToken(headerName: 'X-CSRF-TOKEN', token: 't'))
+
+        expect:
+        !remoteFunction("action=\"search\" method=\"${method}\"").contains('X-CSRF-TOKEN')
+
+        where:
+        method << ['get', 'HEAD']
+    }
+
+    void 'no CSRF token for a URL on another origin'() {
+        given:
+        request.setAttribute('_csrf', new CsrfToken(headerName: 'X-CSRF-TOKEN', token: 't'))
+
+        when:
+        def result = remoteFunction(attrs)
+
+        then:
+        result.contains("fetch('${url}'")
+        !result.contains('X-CSRF-TOKEN')
+
+        where:
+        attrs                                           | url
+        'action="save" base="https://other.example"'    | 'https://other.example/test/save'
+        'uri="//other.example/save"'                    | '//other.example/save'
+    }
+
+    void 'no CSRF header when the request has no token'() {
+        given:
+        request.setAttribute('_csrf', new CsrfToken(headerName: 'X-CSRF-TOKEN', token: null))
+
+        expect:
+        remoteFunction('action="save"').contains("headers:{'X-Requested-With':'XMLHttpRequest'}")
+    }
+
+    void 'which URLs are on the page origin: #url'() {
+        expect:
+        FetchJavascriptProvider.isSameOrigin(url) == same
+
+        where:
+        url                          | same
+        '/book/save'                 | true
+        'save'                       | true
+        '?q=1'                       | true
+        '/a:b'                       | true
+        'https://other.example/save' | false
+        'javascript:alert(1)'        | false
+        '//other.example/save'       | false
+        '/\\other.example/save'      | false
+        '\\\\other.example'          | false
+        ' //other.example'           | false
+        '/\t/other.example'          | false
+        '\u0000https://other.example' | false
+    }
+
     void 'remoteField sends the encoded field value'() {
         expect:
         applyTemplate('<g:remoteField action="search" name="q"/>')
                 .contains("body:String('value='+encodeURIComponent(this.value))")
         applyTemplate('<g:remoteField action="search" name="q" params="[x: 1]"/>')
                 .contains("body:String(new URLSearchParams({'x':'1','value':this.value}))")
+    }
+
+    /** Stands in for Spring Security's CsrfToken, which the plugin reads by property name. */
+    static class CsrfToken {
+        String headerName
+        String token
     }
 }

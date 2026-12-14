@@ -116,6 +116,19 @@ request body for other methods:
 
 `jsParams` works the same way as a Map, and both may be supplied together.
 
+[#csrf-tokens]
+=== CSRF tokens
+
+With Spring Security's CSRF protection on, the default provider sends the request's
+token itself: a call with any method but `GET` or `HEAD` carries it in the header the
+token names, `X-CSRF-TOKEN` by default. The token is the one `CsrfFilter` put in the
+request that rendered the page, so it needs no `<meta>` tags. A URL with a scheme or
+host of its own, such as one built with `absolute="true"` or `base`, gets no token,
+so it never leaves the page's origin.
+
+The jQuery provider sends no token: a page using it attaches the token in a global
+jQuery hook, such as `$(document).ajaxSend(...)`.
+
 === Other attributes
 
 [cols="1,3"]
